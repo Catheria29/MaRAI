@@ -45,6 +45,25 @@ Two things must be said plainly:
 An earlier version of this README quoted "99.6% accuracy" without that context.
 That claim has been removed.
 
+### Training on the full UCI dataset (1,014 rows)
+
+[`notebooks/UCI_Training_Iterations.ipynb`](notebooks/UCI_Training_Iterations.ipynb)
+reproduces the model on the complete public dataset, not just the 50-row sample.
+It uses **group-disjoint cross-validation** so the 562 duplicate rows can never
+leak between train and test, and it logs each iteration.
+
+| Model | Accuracy | Macro F1 | High-risk recall |
+|---|---|---|---|
+| Majority-class baseline | 0.40 | 0.19 | 0.00 |
+| Logistic regression | 0.585 | 0.585 | 0.74 |
+| Random forest (tuned + engineered features) | **0.67** | **0.65** | **0.84** |
+
+The score plateaus around 67% because the dataset holds only 416 unique patients
+and 35 groups of identical vitals carry conflicting labels, giving a deterministic
+ceiling of ~92%. The notebook's final cell shows that a 95–99% figure would
+require leakage, deleting the hard rows, or testing on the training data — none of
+which is a real model.
+
 ---
 
 ## Model
@@ -82,7 +101,8 @@ marai/
   train.py                 trains and writes the model + metrics
   evaluate.py              hold-out and real-sample evaluation
 notebooks/
-  MaRAI_Research.ipynb     cleaned research notebook (no stored outputs)
+  MaRAI_Research.ipynb         cleaned research notebook (no stored outputs)
+  UCI_Training_Iterations.ipynb  iterative training on the full UCI dataset
 data/                      synthetic training data + real sample + provenance
 models/                    model artifact + metrics.json
 tests/                     smoke and regression tests
