@@ -24,4 +24,4 @@ jobs:
         run: python -m marai.train
 
       - name: Run tests
-        run: pytest -q
+        run: python -m pytest
