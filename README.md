@@ -1,61 +1,136 @@
- MaRAI: Smart Pregnancy Planning Tool
+# MaRAI: Maternal Health Risk Demo
 
-MaRAI is an AI-driven health assessment tool designed to predict maternal health risk levels. By analyzing key physiological vitals, the system categorizes patients into Low, Mid, or High Risk categories to assist in early clinical decision-making.
- Live Demo
+[![CI](https://github.com/Catheria29/MaRAI/actions/workflows/ci.yml/badge.svg)](https://github.com/Catheria29/MaRAI/actions/workflows/ci.yml)
 
-Access the deployed application here: maraihealth.streamlit.app
- Project Overview
+A Streamlit demo that estimates a maternal health risk category (low / mid / high)
+from six routine vitals: age, systolic and diastolic blood pressure, blood sugar,
+body temperature and heart rate.
 
-This project bridges the gap between machine learning research and practical healthcare delivery.
+> **Research demo only.** This is not a medical device, has not been clinically
+> validated, and must not be used for diagnosis, triage or treatment decisions.
+> The model is trained on **synthetic** data. Always consult a qualified
+> healthcare professional.
 
-    Accuracy: 99.6% on validation data.
+**Live demo:** <https://maraihealth.streamlit.app>
 
-    Model: Random Forest Classifier.
+---
 
-    Objective: Provide a rapid, data-driven screening tool for maternal health monitoring.
+## Results — read this first
 
- Tech Stack
+| Evaluation | n | Accuracy | Macro F1 |
+|---|---|---|---|
+| Synthetic hold-out (benchmark model) | 300 | 1.00 | 1.00 |
+| **Real UCI sample (shipped model)** | **50** | **0.64** | **0.60** |
+| Majority-class baseline on the real sample | 50 | 0.40 | — |
 
-    Language: Python 3.x
+Per-class results on the real sample:
 
-    Machine Learning: Scikit-Learn, Pandas, NumPy
+| Class | Precision | Recall | F1 | Support |
+|---|---|---|---|---|
+| Low risk | 0.65 | **1.00** | 0.78 | 20 |
+| Mid risk | 0.36 | **0.27** | 0.31 | 15 |
+| High risk | 1.00 | **0.53** | 0.70 | 15 |
 
-    Deployment: Streamlit Cloud
+Two things must be said plainly:
 
-    Version Control: GitHub
+1. **The ~100% synthetic score is not an achievement.** The synthetic classes are
+   almost linearly separable (systolic pressure and blood sugar barely overlap
+   between risk levels), so any reasonable model learns two thresholds and scores
+   ~100%. That number measures the generator, not clinical skill.
+2. **The real-data score is the meaningful one.** On 50 held-out records from the
+   public UCI Maternal Health Risk dataset the model reaches 64% accuracy, and it
+   misses about half of the high-risk cases. The sample is small and this is not a
+   validation study, but it is an honest external check.
 
- Methodology
+An earlier version of this README quoted "99.6% accuracy" without that context.
+That claim has been removed.
 
-    Data Engineering: Synthesized a medically-grounded dataset of 1,500 records based on clinical risk indicators (Age, BP, Blood Sugar, Temperature).
+---
 
-    Analysis: Conducted feature importance analysis, identifying Blood Sugar and Systolic BP as the primary predictors of maternal risk.
+## Model
 
-    Validation: Evaluated performance using a Confusion Matrix to ensure high sensitivity for "High Risk" cases.
+* **Algorithm:** `RandomForestClassifier` (200 trees, `max_depth=12`,
+  `min_samples_leaf=2`, `class_weight="balanced"`, `random_state=42`).
+* **Inputs:** six features, in a fixed order defined once in `marai/config.py`.
+* **Artifact:** `models/marai_model.joblib`, saved together with the feature order
+  and the scikit-learn version used to build it. Loading validates both.
+* **Feature importance:** blood sugar (0.70) and systolic pressure (0.24) dominate,
+  which is also why the synthetic task is too easy.
 
-    Serialization: Exported the trained model via Pickle for seamless integration into the web interface.
-    
-    Model Insights & Explainability
+Training is deterministic: `python -m marai.train` rebuilds the artifact and
+`models/metrics.json` from the committed data.
 
-    To ensure clinical reliability, the model's decision-making process was audited using Feature Importance Analysis. The results align with medical research regarding gestational health:
+## Data
 
-    Primary Risk Driver: Blood Sugar (BS): The model correctly identified glucose levels as the strongest predictor of high-risk outcomes (consistent with screening for Gestational Diabetes).
+| File | Rows | Purpose |
+|---|---|---|
+| `data/synthetic/maternal_health_risk_synthetic.csv` | 1,500 | Training data (synthetic) |
+| `data/raw/maternal_health_risk_real_sample.csv` | 50 | External sanity check only (UCI) |
 
-    Secondary Driver: Systolic BP: High blood pressure readings were the second most significant factor in identifying potential pre-eclampsia risks.
+The synthetic generator is **not** in this repository; its provenance is documented
+in [`data/README.md`](data/README.md). The real sample is never used for training or
+model selection.
 
-    Safety Logic: The system is tuned to be highly sensitive to elevated vitals, ensuring that borderline cases are categorized with appropriate caution.
+## Repository structure
 
- Repository Structure
+```
+app.py                     Streamlit interface (inference only)
+marai/
+  config.py                features, labels, paths, units
+  data.py                  CSV loading and validation
+  model.py                 model definition, save/load, single-patient prediction
+  train.py                 trains and writes the model + metrics
+  evaluate.py              hold-out and real-sample evaluation
+notebooks/
+  MaRAI_Research.ipynb     cleaned research notebook (no stored outputs)
+data/                      synthetic training data + real sample + provenance
+models/                    model artifact + metrics.json
+tests/                     smoke and regression tests
+.github/workflows/ci.yml   install, rebuild model, run tests
+```
 
-    app.py: The Streamlit web interface and inference logic.
+## Quickstart
 
-    marai_model.pkl: The serialized Random Forest model.
+```bash
+git clone https://github.com/Catheria29/MaRAI.git
+cd MaRAI
+python -m pip install -r requirements.txt
 
-    MaRAI_Notebook.ipynb: Full research, training, and evaluation history.
+# Rebuild the model and metrics (optional; the artifact is committed)
+python -m marai.train
 
-    requirements.txt: Environment dependencies.
+# Run the app
+streamlit run app.py
+```
 
- Contact: baracatheriaclaire@gmail.com
+Evaluation and tests:
 
-Catheria-Claire Computer Engineering Student | Antalya Bilim Üniversitesi
+```bash
+python -m marai.evaluate
+pytest -q
+```
 
-Polyglot (5 Languages) | YTB Scholar | Miss Mathématique
+## Limitations and ethics
+
+* **Synthetic training data.** The shipped model has never been trained or tuned on
+  real patients. Real-world accuracy is unknown beyond the 50-row sample.
+* **Small external sample.** 50 rows give wide confidence intervals; the 64% figure
+  is an illustration, not a benchmark.
+* **High-risk recall is 0.53 on that sample.** A screening tool that misses half of
+  the high-risk cases is not safe for clinical use, which is why this project is
+  labelled a demo.
+* **No calibration, no subgroup analysis, no clinical review.** Accuracy and F1 are
+  not enough for a health application.
+* **Not a medical device.** No regulatory approval, no intended clinical use.
+
+A meaningful next version would use a larger, ethically sourced real dataset,
+report per-class recall/calibration across subgroups, and be reviewed by clinicians
+before any deployment beyond a demo.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+## Author
+
+Remi Toyin Catheria-Claire · [baracatheriaclaire@gmail.com](mailto:baracatheriaclaire@gmail.com)
