@@ -1,0 +1,102 @@
+{
+  "model": {
+    "type": "RandomForestClassifier",
+    "sklearn_version": "1.9.1",
+    "trained_at_utc": "2026-11-28T11:53:41+00:00",
+    "n_training_rows": 1500,
+    "features": [
+      "Age",
+      "SystolicBP",
+      "DiastolicBP",
+      "BS",
+      "BodyTemp",
+      "HeartRate"
+    ]
+  },
+  "synthetic_holdout": {
+    "n": 300,
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "per_class": {
+      "Low risk": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 23
+      },
+      "Mid risk": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 86
+      },
+      "High risk": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 191
+      }
+    },
+    "confusion_matrix": [
+      [
+        23,
+        0,
+        0
+      ],
+      [
+        0,
+        86,
+        0
+      ],
+      [
+        0,
+        0,
+        191
+      ]
+    ]
+  },
+  "real_sample": {
+    "n": 50,
+    "accuracy": 0.64,
+    "macro_f1": 0.5959,
+    "per_class": {
+      "Low risk": {
+        "precision": 0.6452,
+        "recall": 1.0,
+        "f1": 0.7843,
+        "support": 20
+      },
+      "Mid risk": {
+        "precision": 0.3636,
+        "recall": 0.2667,
+        "f1": 0.3077,
+        "support": 15
+      },
+      "High risk": {
+        "precision": 1.0,
+        "recall": 0.5333,
+        "f1": 0.6957,
+        "support": 15
+      }
+    },
+    "confusion_matrix": [
+      [
+        20,
+        0,
+        0
+      ],
+      [
+        11,
+        4,
+        0
+      ],
+      [
+        0,
+        7,
+        8
+      ]
+    ]
+  },
+  "real_majority_baseline_accuracy": 0.4,
+  "note": "synthetic_holdout is near-perfect by construction: the generated classes are almost linearly separable. It is not evidence of clinical utility. real_sample (n=50) is the external sanity check."
+}
